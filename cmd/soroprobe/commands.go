@@ -61,6 +61,7 @@ func newSimulateCmd(opts *options) *cobra.Command {
 	var maxSpread string
 	var source string
 	var headroom float64
+	var decimals int
 	var compareWith string
 	var trace bool
 	var envelope, envelopeFile string
@@ -175,6 +176,14 @@ building one. It must hold a single InvokeHostFunction operation.
 			}
 			defer cleanup()
 
+			var decimalsPtr *int
+			if cmd.Flags().Changed("decimals") {
+				if decimals < 0 {
+					return fmt.Errorf("--decimals must be non-negative")
+				}
+				decimalsPtr = &decimals
+			}
+
 			result, err := p.Simulate(cmd.Context(), probe.SimulateRequest{
 				ContractID:         args[0],
 				Function:           args[1],
@@ -185,6 +194,7 @@ building one. It must hold a single InvokeHostFunction operation.
 				MaxSpreadPercent:   spread,
 				Source:             source,
 				HeadroomPercent:    headroom,
+				Decimals:           decimalsPtr,
 				Trace:              trace,
 			})
 			if err != nil {
@@ -248,6 +258,7 @@ building one. It must hold a single InvokeHostFunction operation.
 	cmd.Flags().StringVar(&maxSpread, "max-spread", "", `fail when the spread across repeated runs exceeds this percentage of the minimum (e.g. "5%")`)
 	cmd.Flags().StringVar(&source, "source", "", "simulate as this existing account (G...); its sequence and authorizations are used. Never a secret key")
 	cmd.Flags().Float64Var(&headroom, "headroom", probe.DefaultHeadroomPercent, "warn when a resource uses more than this percentage of the network limit")
+	cmd.Flags().IntVar(&decimals, "decimals", 0, "format integer return values as a token amount with this decimal count")
 	cmd.Flags().StringVar(&compareWith, "compare", "", "simulate the same call on this second contract and compare footprints and resources")
 	cmd.Flags().BoolVar(&trace, "trace", false, "print the cross-contract call tree")
 	cmd.Flags().StringVar(&envelope, "envelope", "", "simulate this prebuilt base64 transaction envelope as given")
